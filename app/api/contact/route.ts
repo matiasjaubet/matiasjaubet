@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { z } from 'zod';
+
+const contactSchema = z.object({
+    name: z.string().trim().min(1).max(200),
+    email: z.string().trim().email().max(200),
+    whatsapp: z.string().trim().min(1).max(50),
+    country: z.string().trim().min(1).max(100),
+    need: z.string().trim().min(1).max(5000),
+});
 
 // Los datos del formulario van al HTML del mail: se escapan para que nadie inyecte HTML.
 const esc = (v: unknown) =>
@@ -7,8 +16,12 @@ const esc = (v: unknown) =>
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json();
-        const { name, email, whatsapp, country, need } = body;
+        // Mismos campos obligatorios que el formulario: sin esto, cualquiera manda mails vacíos o gigantes.
+        const parsed = contactSchema.safeParse(await request.json());
+        if (!parsed.success) {
+            return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
+        }
+        const { name, email, whatsapp, country, need } = parsed.data;
 
         // Validar variables de entorno
         if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
