@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
+// Los datos del formulario van al HTML del mail: se escapan para que nadie inyecte HTML.
+const esc = (v: unknown) =>
+    String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
 export async function POST(request: Request) {
     try {
         const body = await request.json();
@@ -36,15 +40,15 @@ export async function POST(request: Request) {
             from: `"Web Matías Jaubet" <${process.env.SMTP_USER}>`,
             to: "matias@jaubet.com",
             replyTo: email,
-            subject: `Nuevo contacto web de: ${name}`,
+            subject: `Nuevo contacto web de: ${String(name ?? '').slice(0, 120)}`,
             html: `
                 <h2>Nuevo Mensaje de Contacto</h2>
-                <p><strong>Nombre:</strong> ${name}</p>
-                <p><strong>Email:</strong> ${email}</p>
-                <p><strong>WhatsApp/Móvil:</strong> ${whatsapp}</p>
-                <p><strong>País:</strong> ${country}</p>
+                <p><strong>Nombre:</strong> ${esc(name)}</p>
+                <p><strong>Email:</strong> ${esc(email)}</p>
+                <p><strong>WhatsApp/Móvil:</strong> ${esc(whatsapp)}</p>
+                <p><strong>País:</strong> ${esc(country)}</p>
                 <p><strong>Necesidad:</strong></p>
-                <p>${need}</p>
+                <p>${esc(need)}</p>
             `,
         };
 
